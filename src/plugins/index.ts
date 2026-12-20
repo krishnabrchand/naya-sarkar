@@ -3,6 +3,7 @@ import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { redirectsPlugin } from '@payloadcms/plugin-redirects'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import { searchPlugin } from '@payloadcms/plugin-search'
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { Plugin } from 'payload'
 import { revalidateRedirects } from '@/hooks/revalidateRedirects'
 import { GenerateTitle, GenerateURL } from '@payloadcms/plugin-seo/types'
@@ -79,6 +80,18 @@ export const plugins: Plugin[] = [
         })
       },
     },
+  }),
+  // Media files go to Vercel Blob when BLOB_READ_WRITE_TOKEN is set (added by connecting a
+  // Blob store to the Vercel project). Without it (local dev), files stay in public/media.
+  // Don't add a `prefix` here without syncing the database: it adds a column to `media`.
+  vercelBlobStorage({
+    enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+    token: process.env.BLOB_READ_WRITE_TOKEN,
+    collections: {
+      media: true,
+    },
+    // Upload from the browser straight to Blob, bypassing Vercel's 4.5 MB request limit.
+    clientUploads: true,
   }),
   searchPlugin({
     collections: ['posts'],
